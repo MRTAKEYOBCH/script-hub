@@ -1,0 +1,140 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10111a">
+<title>SCRIPT HUB - Import Center</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#10111a;color:white;font-family:Arial}
+header{display:flex;align-items:center;gap:12px;margin-bottom:25px}
+.logo{background:#8055ee;padding:13px;border-radius:12px;font-weight:bold}
+h1{font-size:21px;margin:0}
+p{color:#aaa;font-size:13px;line-height:1.5}
+.card{background:#1c1e2b;border:1px solid #303244;border-radius:15px;padding:18px;margin-bottom:16px}
+input,textarea{width:100%;padding:13px;margin:8px 0;background:#121420;color:white;border:1px solid #383a4c;border-radius:9px}
+textarea{min-height:190px}
+button{width:100%;padding:13px;margin-top:10px;border:0;border-radius:9px;background:#8055ee;color:white;font-weight:bold}
+button.secondary{background:#303244}
+#result{white-space:pre-wrap;color:#aaa}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">SH</div>
+<div>
+<h1>SCRIPT HUB</h1>
+<p>Import Center</p>
+</div>
+</header>
+
+<div class="card">
+<h2>Import Userscript</h2>
+<p>Paste a userscript's source code below. Imported scripts are saved as disabled until reviewed.</p>
+
+<input id="scriptName" placeholder="Script name">
+<textarea id="scriptCode" placeholder="// ==UserScript==
+// @name Example Script
+// @match https://example.com/*
+// ==/UserScript==
+
+// Your JavaScript code"></textarea>
+
+<button onclick="previewScript()">Preview Script</button>
+<div id="result"></div>
+<button onclick="saveScript()">Import Script</button>
+</div>
+
+<div class="card">
+<h2>Import from URL</h2>
+<p>Fetch a userscript from a public HTTPS address.</p>
+<input id="scriptUrl" type="url" placeholder="https://example.com/script.user.js">
+<button class="secondary" onclick="fetchScript()">Fetch Source</button>
+</div>
+
+<script>
+const KEY="script_hub_scripts";
+
+function readScripts(){
+try{return JSON.parse(localStorage.getItem(KEY)||"[]")}
+catch{return []}
+}
+
+function previewScript(){
+const code=document.getElementById("scriptCode").value;
+const result=document.getElementById("result");
+const name=document.getElementById("scriptName");
+
+if(!code.includes("// ==UserScript==")||
+!code.includes("// ==/UserScript==")){
+result.textContent="Invalid userscript metadata.";
+return;
+}
+
+const match=code.match(/\/\/\s*@name\s+(.+)/);
+if(match&&!name.value)name.value=match[1].trim();
+
+result.textContent="Metadata block found. Review the source before importing.";
+}
+
+function saveScript(){
+const code=document.getElementById("scriptCode").value.trim();
+const name=document.getElementById("scriptName").value.trim();
+const result=document.getElementById("result");
+
+if(!name||!code.includes("// ==UserScript==")||
+!code.includes("// ==/UserScript==")){
+result.textContent="Enter a name and valid metadata.";
+return;
+}
+
+const scripts=readScripts();
+
+if(scripts.some(s=>s.name===name)){
+result.textContent="A script with this name already exists.";
+return;
+}
+
+scripts.push({
+id:crypto.randomUUID(),
+name,
+code,
+enabled:false,
+installedAt:new Date().toISOString()
+});
+
+localStorage.setItem(KEY,JSON.stringify(scripts));
+result.textContent="Script imported successfully. It remains disabled.";
+}
+
+async function fetchScript(){
+const url=document.getElementById("scriptUrl").value.trim();
+const result=document.getElementById("result");
+
+try{
+const parsed=new URL(url);
+if(parsed.protocol!=="https:")throw new Error("HTTPS URLs only.");
+
+const response=await fetch(parsed.href);
+if(!response.ok)throw new Error("Could not retrieve script.");
+
+const code=await response.text();
+
+if(code.length>500000)throw new Error("Script is too large.");
+
+document.getElementById("scriptCode").value=code;
+
+const match=code.match(/\/\/\s*@name\s+(.+)/);
+if(match)document.getElementById("scriptName").value=match[1].trim();
+
+result.textContent="Source retrieved. Review it before importing.";
+}catch(error){
+result.textContent="Import error: "+error.message;
+}
+}
+</script>
+</body>
+</html>
