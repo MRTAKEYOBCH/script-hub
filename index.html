@@ -196,11 +196,10 @@ textarea{min-height:150px;resize:vertical}
 
 <script>
 
-let scripts=JSON.parse(localStorage.getItem('sh_scripts')||'[]');
-
+let scripts=JSON.parse(localStorage.getItem('script_hub_scripts')||'[]');                        
 function save(){
 
- localStorage.setItem('sh_scripts',JSON.stringify(scripts));
+ localStorage.setItem('script_hub_scripts',JSON.stringify(scripts));
 
  render();
 
