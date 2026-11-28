@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<meta name="theme-color" content="#10111a">
+
+<title>SCRIPT HUB</title>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{
+
+ margin:0;background:#10111a;color:#fff;
+
+ font-family:Arial,sans-serif;padding:20px;
+
+}
+
+header{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+
+.logo{
+
+ background:#8055ee;padding:13px;border-radius:13px;
+
+ font-weight:bold;font-size:20px
+
+}
+
+h1{font-size:21px;margin:0}
+
+.sub{color:#999;font-size:12px;margin-top:5px}
+
+nav{display:flex;gap:10px;margin-bottom:22px}
+
+nav button,.action{
+
+ background:#252638;color:white;border:0;
+
+ padding:12px;border-radius:10px;font-weight:bold;
+
+}
+
+nav button{flex:1}
+
+nav button.active,.primary{background:#8055ee}
+
+.card{
+
+ background:#1c1e2b;border:1px solid #303244;
+
+ border-radius:14px;padding:17px;margin-bottom:15px
+
+}
+
+h2{font-size:17px;margin:0 0 12px}
+
+p{color:#aaa;font-size:13px;line-height:1.5}
+
+input,textarea{
+
+ width:100%;padding:13px;margin:8px 0;
+
+ border-radius:9px;border:1px solid #383a4c;
+
+ background:#121420;color:white;font-size:14px
+
+}
+
+textarea{min-height:150px;resize:vertical}
+
+.action{width:100%;margin-top:10px;cursor:pointer}
+
+.script{
+
+ background:#252638;padding:13px;border-radius:10px;
+
+ margin-top:10px
+
+}
+
+.script small{color:#aaa}
+
+.hidden{display:none}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+ <div class="logo">SH</div>
+
+ <div>
+
+  <h1>SCRIPT HUB</h1>
+
+  <div class="sub">Your personal userscript manager</div>
+
+ </div>
+
+</header>
+
+<nav>
+
+ <button class="active" onclick="showPage('home',this)">Home</button>
+
+ <button onclick="showPage('install',this)">Install</button>
+
+ <button onclick="showPage('library',this)">Library</button>
+
+</nav>
+
+<section id="home">
+
+ <div class="card">
+
+  <h2>Welcome to SCRIPT HUB</h2>
+
+  <p>Manage your userscripts from one place.</p>
+
+  <button class="action primary"
+
+   onclick="showPage('install',document.querySelectorAll('nav button')[1])">
+
+   Add a Script
+
+  </button>
+
+ </div>
+
+ <div class="card">
+
+  <h2>Installed Scripts</h2>
+
+  <h1 id="count">0</h1>
+
+  <p>Your saved scripts</p>
+
+ </div>
+
+</section>
+
+<section id="install" class="hidden">
+
+ <div class="card">
+
+  <h2>Install a Userscript</h2>
+
+  <p>Paste your userscript source below. Review it before saving.</p>
+
+  <input id="scriptName" placeholder="Script name">
+
+  <textarea id="scriptCode" placeholder="// ==UserScript==
+
+// @name My Script
+
+// @match https://example.com/*
+
+// ==/UserScript==
+
+// Your JavaScript here"></textarea>
+
+  <button class="action primary" onclick="addScript()">
+
+   Save Script
+
+  </button>
+
+  <p id="message"></p>
+
+ </div>
+
+</section>
+
+<section id="library" class="hidden">
+
+ <div class="card">
+
+  <h2>My Scripts</h2>
+
+  <div id="scripts"></div>
+
+ </div>
+
+</section>
+
+<script>
+
+let scripts=JSON.parse(localStorage.getItem('sh_scripts')||'[]');
+
+function save(){
+
+ localStorage.setItem('sh_scripts',JSON.stringify(scripts));
+
+ render();
+
+}
+
+function showPage(page,button){
+
+ document.querySelectorAll('section').forEach(s=>s.classList.add('hidden'));
+
+ document.getElementById(page).classList.remove('hidden');
+
+ document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+
+ button.classList.add('active');
+
+}
+
+function addScript(){
+
+ const name=document.getElementById('scriptName').value.trim();
+
+ const code=document.getElementById('scriptCode').value.trim();
+
+ const message=document.getElementById('message');
+
+ if(!name||!code){
+
+  message.textContent='Enter a name and script source.';
+
+  return;
+
+ }
+
+ if(!code.includes('// ==UserScript==')||
+
+    !code.includes('// ==/UserScript==')){
+
+  message.textContent='A valid userscript metadata block is required.';
+
+  return;
+
+ }
+
+ scripts.push({
+
+  id:Date.now(),
+
+  name:name,
+
+  code:code,
+
+  enabled:false
+
+ });
+
+ save();
+
+ document.getElementById('scriptName').value='';
+
+ document.getElementById('scriptCode').value='';
+
+ message.textContent='Script saved successfully.';
+
+}
+
+function removeScript(id){
+
+ if(!confirm('Delete this script?'))return;
+
+ scripts=scripts.filter(s=>s.id!==id);
+
+ save();
+
+}
+
+function toggleScript(id){
+
+ scripts=scripts.map(s=>s.id===id?{...s,enabled:!s.enabled}:s);
+
+ save();
+
+}
+
+function exportScript(id){
+
+ const s=scripts.find(x=>x.id===id);
+
+ if(!s)return;
+
+ const blob=new Blob([s.code],{type:'text/javascript'});
+
+ const url=URL.createObjectURL(blob);
+
+ const a=document.createElement('a');
+
+ a.href=url;
+
+ a.download=s.name.replace(/[^a-z0-9_-]/gi,'_')+'.user.js';
+
+ a.click();
+
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+
+}
+
+function render(){
+
+ document.getElementById('count').textContent=scripts.length;
+
+ const list=document.getElementById('scripts');
+
+ if(!scripts.length){
+
+  list.innerHTML='<p>No scripts added yet.</p>';
+
+  return;
+
+ }
+
+ list.innerHTML=scripts.map(s=>`
+
+  <div class="script">
+
+   <strong>${escapeHTML(s.name)}</strong><br>
+
+   <small>${s.enabled?'Enabled in manager':'Saved · Not enabled'}</small>
+
+   <button class="action" onclick="toggleScript(${s.id})">
+
+    ${s.enabled?'Disable':'Enable'}
+
+   </button>
+
+   <button class="action" onclick="exportScript(${s.id})">
+
+    Export .user.js
+
+   </button>
+
+   <button class="action" onclick="removeScript(${s.id})">
+
+    Delete
+
+   </button>
+
+  </div>
+
+ `).join('');
+
+}
+
+function escapeHTML(value){
+
+ return value.replace(/[&<>"']/g,c=>({
+
+  '&':'&amp;','<':'&lt;','>':'&gt;',
