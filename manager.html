@@ -1,0 +1,123 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10111a">
+<title>SCRIPT HUB - Manager</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#10111a;color:white;font-family:Arial}
+header{display:flex;align-items:center;gap:12px;margin-bottom:25px}
+.logo{background:#8055ee;padding:13px;border-radius:12px;font-weight:bold}
+h1{font-size:21px;margin:0}
+p,small{color:#aaa;font-size:13px}
+.card{background:#1c1e2b;border:1px solid #303244;border-radius:14px;padding:16px;margin-bottom:14px}
+input{width:100%;padding:13px;background:#121420;border:1px solid #383a4c;border-radius:9px;color:white;margin:10px 0}
+button{padding:11px;border:0;border-radius:8px;background:#8055ee;color:white;font-weight:bold;margin:5px 3px 0 0}
+button.delete{background:#873b4c}
+.status{font-size:12px;color:#b6a2ff}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">SH</div>
+<div>
+<h1>SCRIPT HUB</h1>
+<p>Script Manager</p>
+</div>
+</header>
+
+<div class="card">
+<h2>My Scripts</h2>
+<p id="count">0 scripts</p>
+<input id="search" placeholder="Search scripts..." oninput="render()">
+<div id="scripts"></div>
+</div>
+
+<script>
+const KEY="script_hub_scripts";
+
+function getScripts(){
+try{
+return JSON.parse(localStorage.getItem(KEY)||"[]");
+}catch{
+return [];
+}
+}
+
+function saveScripts(scripts){
+localStorage.setItem(KEY,JSON.stringify(scripts));
+render();
+}
+
+function toggle(id){
+const scripts=getScripts().map(s=>
+s.id===id?{...s,enabled:!s.enabled}:s
+);
+saveScripts(scripts);
+}
+
+function removeScript(id){
+if(!confirm("Delete this script?"))return;
+saveScripts(getScripts().filter(s=>s.id!==id));
+}
+
+function escapeHTML(value){
+return String(value).replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",
+'"':"&quot;","'":"&#39;"
+}[c]));
+}
+
+function render(){
+const query=document.getElementById("search").value.toLowerCase();
+const all=getScripts();
+const filtered=all.filter(s=>
+s.name.toLowerCase().includes(query)
+);
+
+document.getElementById("count").textContent=
+all.length+" scripts";
+
+const container=document.getElementById("scripts");
+container.replaceChildren();
+
+if(!filtered.length){
+container.textContent="No matching scripts found.";
+return;
+}
+
+filtered.forEach(s=>{
+const card=document.createElement("div");
+card.className="card";
+
+const name=document.createElement("strong");
+name.textContent=s.name;
+
+const status=document.createElement("p");
+status.className="status";
+status.textContent=s.enabled?
+"Enabled in manager":"Disabled";
+
+const toggleButton=document.createElement("button");
+toggleButton.textContent=s.enabled?"Disable":"Enable";
+toggleButton.onclick=()=>toggle(s.id);
+
+const deleteButton=document.createElement("button");
+deleteButton.className="delete";
+deleteButton.textContent="Delete";
+deleteButton.onclick=()=>removeScript(s.id);
+
+card.append(name,status,toggleButton,deleteButton);
+container.append(card);
+});
+}
+
+render();
+</script>
+
+</body>
+</html>
